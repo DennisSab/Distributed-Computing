@@ -109,10 +109,10 @@ After Phase 2, flight 2 is full: it took the 4 reservations that were waiting in
 
 Tested with A = 2 to 20 (all checks pass, also over 200 repeated runs). Open issues:
 
-- ThreadSanitizer reports data races: an agency reads the stack size before it takes the lock, and the airlines read the central list head without a lock.
-- The keysum uses 32-bit integers, so the check is not reliable for A ≥ 41.
-- The program does not check its input. Without an argument it runs with A = 0.
-- In Phase 2 the inserters work one after the other, and the removers start only after all inserters finish, so the two groups do not overlap.
+- ThreadSanitizer reports data races: an agency reads the stack size before it takes the lock, and the airlines read the central list head without a lock ([#2](../../issues/2)).
+- The keysum uses 32-bit integers, so the check is not reliable for A ≥ 41 ([#3](../../issues/3)).
+- The program does not check its input. Without an argument it runs with A = 0 ([#4](../../issues/4)).
+- In Phase 2 the inserters work one after the other, and the removers start only after all inserters finish, so the two groups do not overlap ([#5](../../issues/5)).
 
 ## Author
 
