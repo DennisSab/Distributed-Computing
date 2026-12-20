@@ -51,6 +51,29 @@ void *enqueue(struct flight_reservations flight,struct Reservation res){
 }
 
 
+/* Check the capacity and push under the same lock, so two agencies cannot both take the last free slot.
+   Returns 1 if the reservation was pushed, 0 if the stack was full. */
+static int push_if_room(struct flight_reservations flight,struct Reservation res){
+    struct stack_reservation *new_node=malloc(sizeof(struct stack_reservation));
+    if(new_node==NULL){
+        fprintf(stderr,"Memory allocation failed.\n");
+        return 0;
+    }
+    new_node->reservation=res;
+
+    pthread_mutex_lock(&flight.completed_reservations->top_lock);
+    if(flight.completed_reservations->size>=flight.completed_reservations->capacity){
+        pthread_mutex_unlock(&flight.completed_reservations->top_lock);
+        free(new_node);
+        return 0;
+    }
+    new_node->next=flight.completed_reservations->top;
+    flight.completed_reservations->top=new_node;
+    flight.completed_reservations->size++;
+    pthread_mutex_unlock(&flight.completed_reservations->top_lock);
+    return 1;
+}
+
 void *make_reservations(void *arg){
     struct args1 * args=(struct args1 *) arg;
     int index=args->practoryID;
@@ -61,10 +84,8 @@ void *make_reservations(void *arg){
         struct Reservation *res=malloc(sizeof(struct Reservation));
         res->reservation_number=((i)*(A*A)+index)+1;
         res->agency_id=index+1;     
-        if((flight.completed_reservations->capacity)<=(flight.completed_reservations->size)){
+        if(!push_if_room(flight,*res)){
             enqueue(flight,*res);
-        }else{
-            push(flight,*res);
         }
     }
     barrier_cross(&phase1_barrier);
